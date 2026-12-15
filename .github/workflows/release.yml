@@ -1,10 +1,10 @@
 name: Release
-# Run by hand (Actions > Release > Run workflow) with a tag such as v0.0.2, the same number as `version:` in pubspec.yaml.
+# Run by hand (Actions > Release > Run workflow) with a version such as 0.0.2, the same number as `version:` in pubspec.yaml.
 # Not tied to tag pushes yet: Linux and Windows packages have not been verified on a real machine.
 on:
   workflow_dispatch:
     inputs:
-      tag: {description: 'Release tag, e.g. v0.0.2', required: true}
+      version: {description: 'Version, e.g. 0.0.2 (the tag becomes v0.0.2)', required: true}
 permissions:
   contents: write
 jobs:
@@ -13,9 +13,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-latest, target: macos, out: Dross-macos.zip}
-          - {os: ubuntu-latest, target: linux, out: Dross-linux.tar.gz}
-          - {os: windows-latest, target: windows, out: Dross-windows.zip}
+          - {os: macos-latest, target: macos, out: dross-${{ inputs.version }}-macos.zip}
+          - {os: ubuntu-latest, target: linux, out: dross-${{ inputs.version }}-linux.tar.gz}
+          - {os: windows-latest, target: windows, out: dross-${{ inputs.version }}-windows.zip}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +38,6 @@ jobs:
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ${{ matrix.out }}
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag }}
+          tag_name: v${{ inputs.version }}
           files: ${{ matrix.out }}
           generate_release_notes: true
