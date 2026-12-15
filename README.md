@@ -16,6 +16,14 @@ Four sections:
 - **Secrets**: API keys, tokens, private keys and passwords left in text files, searched on the
   phone and shown masked.
 
+> **How safe is the shredding? Safe up to a point, with no guarantee.**
+> Dross overwrites a file with random bytes and then deletes it. On a phone's flash memory this
+> does **not** prove that the old data is gone: the system may have kept other copies of the same
+> blocks, and the storage controller decides where data really lives. If the phone is encrypted
+> (the default on modern Android) recovery is very unlikely, but "very unlikely" is not "impossible".
+> When you need certainty, use a factory reset. More in [Limits](#limits-read-before-relying-on-it).
+> Shredding is also irreversible: there is no undo, so download what you want to keep first.
+
 ## Run
 
 Needs Flutter 3.x and `adb` ([platform-tools](https://developer.android.com/tools/releases/platform-tools))
@@ -46,7 +54,7 @@ on, set `updateRepo` in `lib/src/update.dart` to `owner/repo`; the version is `v
 
 ## Limits (read before relying on it)
 
-- **Overwriting is not a guarantee on flash storage.** F2FS writes copies and the controller
+- **Overwriting is not a guarantee on flash storage: you can never be certain the data is gone.** F2FS writes copies and the controller
   remaps blocks, so old blocks may survive until TRIM. With file-based encryption recovery is
   very unlikely; for certainty use a factory reset.
 - Private app data (`/data/data`) is unreachable without root.

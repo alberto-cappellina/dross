@@ -1,8 +1,10 @@
 name: Release
-# Push a tag such as v0.0.2 (same number as `version:` in pubspec.yaml) to build and publish the packages.
+# Run by hand (Actions > Release > Run workflow) with a tag such as v0.0.2, the same number as `version:` in pubspec.yaml.
+# Not tied to tag pushes yet: Linux and Windows packages have not been verified on a real machine.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag: {description: 'Release tag, e.g. v0.0.2', required: true}
 permissions:
   contents: write
 jobs:
@@ -18,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
-        with: {channel: stable}
+        with: {flutter-version: '3.47.0', channel: stable}
       - name: Linux build tools
         if: matrix.target == 'linux'
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
@@ -36,5 +38,6 @@ jobs:
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ${{ matrix.out }}
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ inputs.tag }}
           files: ${{ matrix.out }}
           generate_release_notes: true
