@@ -1,10 +1,18 @@
 name: Release
 # Run by hand (Actions > Release > Run workflow) with a version such as 0.0.2, the same number as `version:` in pubspec.yaml.
 # Not tied to tag pushes yet: Linux and Windows packages have not been verified on a real machine.
+# If the release for that tag already exists, the package is added to it.
 on:
   workflow_dispatch:
     inputs:
-      version: {description: 'Version, e.g. 0.0.2 (the tag becomes v0.0.2)', required: true}
+      version:
+        description: 'Version, e.g. 0.0.2 (the tag becomes v0.0.2)'
+        required: true
+      target:
+        description: 'Which package to build'
+        type: choice
+        options: [all, macos, linux, windows]
+        default: all
 permissions:
   contents: write
 jobs:
@@ -23,27 +31,33 @@ jobs:
             target: windows
             out: dross-${{ inputs.version }}-windows.zip
     runs-on: ${{ matrix.os }}
+    # Every step below carries the same condition: a job-level `if` cannot read the matrix.
     steps:
       - uses: actions/checkout@v4
+        if: inputs.target == 'all' || inputs.target == matrix.target
       - uses: subosito/flutter-action@v2
+        if: inputs.target == 'all' || inputs.target == matrix.target
         with: {flutter-version: '3.47.0', channel: stable}
       - name: Linux build tools
-        if: matrix.target == 'linux'
+        if: matrix.target == 'linux' && (inputs.target == 'all' || inputs.target == 'linux')
         run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
       - run: flutter pub get
+        if: inputs.target == 'all' || inputs.target == matrix.target
       - run: flutter build ${{ matrix.target }} --release
+        if: inputs.target == 'all' || inputs.target == matrix.target
       - name: Package (macOS)
-        if: matrix.target == 'macos'
+        if: matrix.target == 'macos' && (inputs.target == 'all' || inputs.target == 'macos')
         run: ditto -c -k --keepParent build/macos/Build/Products/Release/Dross.app ${{ matrix.out }}
       - name: Package (Linux)
-        if: matrix.target == 'linux'
+        if: matrix.target == 'linux' && (inputs.target == 'all' || inputs.target == 'linux')
         run: tar -czf ${{ matrix.out }} -C build/linux/x64/release/bundle .
       - name: Package (Windows)
-        if: matrix.target == 'windows'
+        if: matrix.target == 'windows' && (inputs.target == 'all' || inputs.target == 'windows')
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ${{ matrix.out }}
       - uses: softprops/action-gh-release@v2
+        if: inputs.target == 'all' || inputs.target == matrix.target
         with:
           tag_name: v${{ inputs.version }}
           files: ${{ matrix.out }}
-          generate_release_notes: true
+          generate_release_notes: false
