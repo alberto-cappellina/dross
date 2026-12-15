@@ -36,7 +36,8 @@ void main() {
     expect(find.text('com.whatsapp'), findsOneWidget); // package on the second line
     expect(find.text('8 items · 36.0 KB'), findsOneWidget);
     expect(find.text('1.00 KB'), findsOneWidget); // size under each photo
-    expect(find.text('...'), findsWidgets); // exif line while the file is still loading
+    // The EXIF line under each photo is '...' while loading, or 'Unreadable' when it fails at once (no adb on CI, fake files).
+    expect(find.text('...').evaluate().length + find.text('Unreadable').evaluate().length, greaterThan(0));
     await t.tap(find.byTooltip('$storageRoot/Android/media/com.whatsapp/img0.jpg')); // the photo selects, the strip below opens EXIF
     await t.pump();
     expect(find.textContaining('Shred 1'), findsOneWidget);
