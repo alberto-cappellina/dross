@@ -3,12 +3,12 @@ import 'dart:io';
 import 'adb.dart';
 import 'scanner.dart';
 
-/// `~/Downloads/Dross/<timestamp>`: a new folder per download, so nothing is ever overwritten.
-String newDownloadDir() {
+/// `~/Downloads/Dross/<prefix><timestamp>`: a new folder per download, so nothing is ever overwritten.
+String newDownloadDir([String prefix = '']) {
   final env = Platform.environment;
   final home = env['HOME'] ?? env['USERPROFILE'] ?? '.';
   final t = DateTime.now().toIso8601String().substring(0, 19).replaceAll(':', '-');
-  return '$home${Platform.pathSeparator}Downloads${Platform.pathSeparator}Dross${Platform.pathSeparator}$t';
+  return '$home${Platform.pathSeparator}Downloads${Platform.pathSeparator}Dross${Platform.pathSeparator}$prefix$t';
 }
 
 /// The phone path relative to the storage root, so the folder structure is kept; null if it is not safe.

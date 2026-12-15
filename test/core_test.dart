@@ -188,4 +188,14 @@ Cache Sizes: [3,4]
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(RegExp(r'^version: ([\d.]+)', multiLine: true).firstMatch(pubspec)!.group(1), appVersion);
   });
+
+  test('restoreTarget gives the original name of an Android trash file, and nothing else', () {
+    const d = '$storageRoot/DCIM/Camera';
+    expect(restoreTarget('$d/.trashed-1767225600-IMG_0001.jpg'), '$d/IMG_0001.jpg');
+    expect(restoreTarget('$d/.trashed-1767225600-my-photo-2.jpg'), '$d/my-photo-2.jpg'); // dashes in the name stay
+    expect(restoreTarget('$d/.pending-1767225600-IMG_0001.jpg'), isNull); // an unfinished download, not a deletion
+    expect(restoreTarget('$d/IMG_0001.jpg'), isNull);
+    expect(restoreTarget('$storageRoot/.trash-storage/abc'), isNull); // no original name to go back to
+    expect(restoreTarget('/data/local/.trashed-1-x.jpg'), isNull); // outside the shared storage
+  });
 }

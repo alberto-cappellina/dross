@@ -53,6 +53,9 @@ class Thumbnails {
   static final _decode = Limiter(2);
   static final _cache = <String, Loaded>{};
 
+  /// Where file bytes come from: the phone. The demo (tool/demo.dart) swaps in local pictures.
+  static Future<Uint8List> Function(String path) reader = Adb.read;
+
   static Future<Loaded> load(String path, {int width = 300, bool Function()? cancelled}) async {
     final key = '$width|$path';
     final hit = _cache.remove(key);
@@ -60,7 +63,7 @@ class Thumbnails {
     final data = await _net.run(() async {
       if (cancelled?.call() == true) return Uint8List(0); // scrolled away before its turn
       try {
-        return await Adb.read(path);
+        return await reader(path);
       } catch (_) {
         return Uint8List(0);
       }

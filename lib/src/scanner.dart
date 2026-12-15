@@ -94,6 +94,14 @@ Leftover? leftoverKind(String path) {
   return null;
 }
 
+/// `.trashed-<expiry>-<name>` (Android's trash) goes back to `<name>` in the same folder; null for anything else.
+String? restoreTarget(String path) {
+  if (!path.startsWith('$storageRoot/')) return null;
+  final i = path.lastIndexOf('/');
+  final m = RegExp(r'^\.trashed-\d+-(.+)$').firstMatch(path.substring(i + 1));
+  return m == null ? null : '${path.substring(0, i + 1)}${m.group(1)}';
+}
+
 String _ext(String path) {
   final name = path.split('/').last;
   final i = name.lastIndexOf('.');

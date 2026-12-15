@@ -7,10 +7,11 @@ import 'download.dart';
 import 'duplicates.dart';
 import 'thumbnails.dart';
 import 'scanner.dart';
+import 'recover.dart';
 import 'secrets.dart';
 import 'shredder.dart';
 
-enum Section { files, audit, duplicates, secrets }
+enum Section { files, recover, audit, duplicates, secrets }
 
 class AppModel extends ChangeNotifier {
   List<ImageGroup> groups = [];
@@ -285,6 +286,52 @@ class AppModel extends ChangeNotifier {
     busy = false;
     notifyListeners();
     return ok > 0 ? dir : null;
+  }
+
+  // Recover: leftovers that still hold something (trash = the original file, thumbnail = a reduced copy).
+  // Its own selection, so nothing picked here can be shredded by mistake from the File section.
+  Set<String> recoverSel = {};
+  List<({String path, String group, bool app, Leftover kind, int size})> get recoverables => [
+        for (final g in groups)
+          for (final p in g.paths)
+            if (leftoverKind(p) case final k? when k != Leftover.appCache) (path: p, group: g.id, app: g.isApp, kind: k, size: g.sizes[p] ?? 0),
+      ];
+  int get recoverBytes => recoverables.where((r) => recoverSel.contains(r.path)).fold(0, (a, r) => a + r.size);
+  bool get canRestore => recoverSel.isNotEmpty && recoverSel.every((p) => restoreTarget(p) != null);
+  void toggleRecover(String path) => _set(() => recoverSel.contains(path) ? recoverSel.remove(path) : recoverSel.add(path));
+  void setRecover(Iterable<String> paths) => _set(() => recoverSel = {...paths});
+
+  /// Copies the picked files to a new `recovered-<time>` folder on this computer; returns it (null if nothing was copied).
+  Future<String?> recoverToComputer() async {
+    _set(() => busy = true);
+    final todo = recoverSel.toList();
+    final dir = newDownloadDir('recovered-');
+    var ok = 0;
+    for (var i = 0; i < todo.length; i++) {
+      _set(() => status = 'Recovering ${i + 1}/${todo.length}...');
+      if (await download(todo[i], dir)) ok++;
+    }
+    status = 'Recovered $ok of ${todo.length} to $dir';
+    busy = false;
+    notifyListeners();
+    return ok > 0 ? dir : null;
+  }
+
+  /// Puts the picked trash files back where they were, on the phone, then rescans. Returns how many were restored.
+  Future<int> restoreOnPhone() async {
+    _set(() => busy = true);
+    final todo = recoverSel.toList();
+    var ok = 0;
+    for (var i = 0; i < todo.length; i++) {
+      _set(() => status = 'Restoring ${i + 1}/${todo.length}...');
+      if (await restoreFile(todo[i]) != null) ok++;
+    }
+    recoverSel = {};
+    busy = false;
+    await refresh();
+    status = 'Restored $ok of ${todo.length} on $device';
+    notifyListeners();
+    return ok;
   }
 
   Future<void> shredSelected() async {

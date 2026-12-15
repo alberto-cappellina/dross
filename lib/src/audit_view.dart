@@ -84,7 +84,7 @@ class _AppCard extends StatelessWidget {
               Text(a.package, style: t.bodySmall),
               const SizedBox(height: 6),
               Wrap(spacing: 6, runSpacing: 0, children: [
-                if (a.sideloaded) _chip(context, 'Outside the store (${a.installer})', Colors.orange),
+                if (a.sideloaded) _chip(context, a.installer == 'null' ? 'Outside the store' : 'Outside the store (${a.installer})', Colors.orange),
                 for (final tr in (a.trackers.toList()..sort())) _chip(context, 'Tracker: $tr', bad),
                 for (final p in (a.permissions.toList()..sort())) _chip(context, p, Colors.blueGrey),
                 if (!a.sideloaded && a.trackers.isEmpty && a.permissions.isEmpty) _chip(context, 'No findings', Colors.green),

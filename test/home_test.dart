@@ -122,6 +122,37 @@ void main() {
     await t.pump(const Duration(seconds: 5));
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('Recover lists trash and thumbnails and enables the buttons once something is picked', (t) async {
+    _wide(t);
+    final m = _FakeModel();
+    final trash = '$storageRoot/DCIM/.trashed-1767225600-old.jpg';
+    final thumb = '$storageRoot/DCIM/.thumbnails/1.jpg';
+    await t.pumpWidget(MaterialApp(home: Home(model: m)));
+    await t.pump();
+    final g = m.groups.firstWhere((g) => !g.isApp); // the fake model fills its groups on the first frame
+    g.paths..add(trash)..add(thumb);
+    g.sizes[trash] = 2000;
+    g.sizes[thumb] = 500;
+    m.open(g.id); // any public change makes the model notify
+    await t.pump();
+    await t.tap(find.text('Recover'));
+    await t.pump();
+    expect(find.text('old.jpg'), findsOneWidget); // shown under its original name
+    expect(find.textContaining('Trash · original file'), findsOneWidget);
+    expect(find.textContaining('Thumbnail · reduced copy'), findsOneWidget);
+    OutlinedButton recover() => t.widget<OutlinedButton>(find.byWidgetPredicate((w) => w is OutlinedButton));
+    expect(recover().onPressed, isNull); // nothing picked yet
+    await t.tap(find.text('old.jpg'));
+    await t.pump();
+    expect(recover().onPressed, isNotNull);
+    expect(m.canRestore, isTrue); // a trash file can go back on the phone
+    await t.tap(find.textContaining('Thumbnail · reduced copy'));
+    await t.pump();
+    expect(m.canRestore, isFalse); // a thumbnail cannot
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpWidget(const SizedBox());
+  });
 }
 
 void _wide(WidgetTester t) {

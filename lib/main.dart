@@ -6,6 +6,7 @@ import 'src/diskstats.dart';
 import 'src/download.dart';
 import 'src/exif_dialog.dart';
 import 'src/model.dart';
+import 'src/recover_view.dart';
 import 'src/scanner.dart';
 import 'src/sifting_view.dart';
 import 'src/prefs.dart';
@@ -18,16 +19,18 @@ import 'src/viewers.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   cleanOpenedCopies();
-  runApp(const _App());
+  runApp(const DrossApp());
 }
 
-class _App extends StatelessWidget {
-  const _App();
+class DrossApp extends StatelessWidget {
+  const DrossApp({super.key, this.model, this.checkUpdate = checkForUpdate});
+  final AppModel? model; // the demo passes its own
+  final Future<Update?> Function() checkUpdate;
   @override
   Widget build(BuildContext context) => MaterialApp(
       title: 'Dross',
       theme: ThemeData(colorSchemeSeed: Colors.indigo, useMaterial3: true),
-      home: const Home(),
+      home: Home(model: model, checkUpdate: checkUpdate),
     );
 }
 
@@ -132,6 +135,34 @@ class _HomeState extends State<Home> {
     ));
   }
 
+  Future<void> _recover() async {
+    final dir = await model.recoverToComputer();
+    if (dir == null || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text('Recovered to $dir'),
+      action: SnackBarAction(label: 'Open folder', onPressed: () => openFolder(dir)),
+      duration: const Duration(seconds: 10),
+    ));
+  }
+
+  Future<void> _confirmRestore() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Restore ${model.recoverSel.length} files on ${model.device}?'),
+        content: const Text(
+          'Each file goes back to its original folder under its original name. If that name is taken, "(restored)" is added; '
+          'nothing is overwritten. This changes the phone: Android may take a moment to show the files again in the gallery.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Restore')),
+        ],
+      ),
+    );
+    if (ok == true) await model.restoreOnPhone();
+  }
+
   Future<void> _confirmShred() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -163,6 +194,7 @@ class _HomeState extends State<Home> {
                   style: SegmentedButton.styleFrom(visualDensity: VisualDensity.compact, padding: const EdgeInsets.symmetric(horizontal: 10)),
                   segments: const [
                     ButtonSegment(value: Section.files, label: Text('File')),
+                    ButtonSegment(value: Section.recover, label: Text('Recover')),
                     ButtonSegment(value: Section.audit, label: Text('Audit')),
                     ButtonSegment(value: Section.duplicates, label: Text('Duplicates')),
                     ButtonSegment(value: Section.secrets, label: Text('Secrets')),
@@ -197,7 +229,27 @@ class _HomeState extends State<Home> {
                   onSelected: model.busy ? null : model.setOnlyExif,
                 ),
                 ],
-                if (model.section != Section.audit) ...[
+                if (model.section == Section.recover) ...[
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: 'Copy the selected files to this computer',
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.download),
+                      label: Text('Recover to computer · ${model.recoverSel.length} · ${formatBytes(model.recoverBytes)}'),
+                      onPressed: model.recoverSel.isEmpty || model.busy ? null : _recover,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Tooltip(
+                    message: "Put trash files back in their folder on the phone (only files from Android's trash can go back)",
+                    child: FilledButton.icon(
+                      icon: const Icon(Icons.restore),
+                      label: const Text('Restore on phone'),
+                      onPressed: model.canRestore && !model.busy ? _confirmRestore : null,
+                    ),
+                  ),
+                ],
+                if (model.section != Section.audit && model.section != Section.recover) ...[
                 const SizedBox(width: 8),
                 Tooltip(
                   message: 'Download the selected files to this computer',
@@ -222,6 +274,8 @@ class _HomeState extends State<Home> {
               absorbing: model.busy,
               child: model.section == Section.audit
                   ? AuditView(model)
+                  : model.section == Section.recover
+                  ? RecoverView(model)
                   : model.section == Section.duplicates
                       ? _DuplicatesView(model)
                       : model.section == Section.secrets
