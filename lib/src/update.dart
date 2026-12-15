@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 /// Keep equal to `version:` in pubspec.yaml (a test checks it).
-const appVersion = '0.0.1';
+const appVersion = '0.0.2';
 
 /// GitHub "owner/repo" that hosts the releases. Empty = the update check is off.
 const updateRepo = 'alberto-cappellina/dross';

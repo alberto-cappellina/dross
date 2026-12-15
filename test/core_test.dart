@@ -181,8 +181,8 @@ Cache Sizes: [3,4]
     expect(isNewer('0.0.1', '0.0.2'), isFalse);
     String body(String tag, String url) => '{"tag_name":"$tag","html_url":"$url"}';
     const page = 'https://github.com/o/dross/releases/tag/v0.0.2';
-    expect(parseLatest(body('v0.0.2', page))?.version, '0.0.2');
-    expect(parseLatest(body('v0.0.1', page)), isNull); // same version: nothing to offer
+    expect(parseLatest(body('v9.9.9', page))?.version, '9.9.9');
+    expect(parseLatest(body('v$appVersion', page)), isNull); // same version: nothing to offer
     expect(parseLatest(body('v9.0.0', 'https://evil.example/x')), isNull); // only GitHub pages are opened
     expect(parseLatest('{"message":"Not Found"}'), isNull);
     final pubspec = File('pubspec.yaml').readAsStringSync();
