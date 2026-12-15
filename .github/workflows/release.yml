@@ -1,0 +1,40 @@
+name: Release
+# Push a tag such as v0.0.2 (same number as `version:` in pubspec.yaml) to build and publish the packages.
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-latest, target: macos, out: Dross-macos.zip}
+          - {os: ubuntu-latest, target: linux, out: Dross-linux.tar.gz}
+          - {os: windows-latest, target: windows, out: Dross-windows.zip}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable}
+      - name: Linux build tools
+        if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - run: flutter pub get
+      - run: flutter build ${{ matrix.target }} --release
+      - name: Package (macOS)
+        if: matrix.target == 'macos'
+        run: ditto -c -k --keepParent build/macos/Build/Products/Release/Dross.app ${{ matrix.out }}
+      - name: Package (Linux)
+        if: matrix.target == 'linux'
+        run: tar -czf ${{ matrix.out }} -C build/linux/x64/release/bundle .
+      - name: Package (Windows)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath ${{ matrix.out }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.out }}
+          generate_release_notes: true
