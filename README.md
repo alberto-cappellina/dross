@@ -65,7 +65,6 @@ on, set `updateRepo` in `lib/src/update.dart` to `owner/repo`; the version is `v
 - Tracker detection matches a list of known SDK package names; it is not a full analysis.
 - Leftovers are recognised by location, not proven to be copies of a file that no longer exists.
 - The Secrets search covers text-like files under 2 MB; PDFs, DOCX and databases are not searched.
-- Only macOS has been run on a real phone; Linux and Windows are built by CI but untested.
 
 ## License
 

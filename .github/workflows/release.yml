@@ -13,9 +13,15 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-latest, target: macos, out: dross-${{ inputs.version }}-macos.zip}
-          - {os: ubuntu-latest, target: linux, out: dross-${{ inputs.version }}-linux.tar.gz}
-          - {os: windows-latest, target: windows, out: dross-${{ inputs.version }}-windows.zip}
+          - os: macos-latest
+            target: macos
+            out: dross-${{ inputs.version }}-macos.zip
+          - os: ubuntu-latest
+            target: linux
+            out: dross-${{ inputs.version }}-linux.tar.gz
+          - os: windows-latest
+            target: windows
+            out: dross-${{ inputs.version }}-windows.zip
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
